@@ -189,7 +189,7 @@ select{height:44px;border-radius:12px;border:1px solid var(--line);background:rg
     </div>
     <div class="card">
       <div class="row"><span>Tiles per player</span>
-        <div class="stepper"><button id="tilesMinus" aria-label="Fewer tiles">−</button><output id="tilesOut">20</output><button id="tilesPlus" aria-label="More tiles">+</button></div>
+        <div class="stepper"><button id="tilesMinus" aria-label="Fewer tiles">−</button><output id="tilesOut">15</output><button id="tilesPlus" aria-label="More tiles">+</button></div>
       </div>
       <div class="row"><label for="firstSel">Who goes first</label><select id="firstSel"></select></div>
     </div>
@@ -270,7 +270,7 @@ const k=(x,y)=>x+','+y;
 const pk=s=>s.split(',').map(Number);
 
 // ---------- State ----------
-let setup={on:[true,true,false,false],names:['','','',''],tiles:20,first:'0'};
+let setup={on:[true,true,false,false],names:['','','',''],tiles:15,first:'0'};
 let G=null;          // current game
 let hist=[];         // undo snapshots
 let sel=null;        // {mode:'place'|'move', from:key|null, to:key|null}

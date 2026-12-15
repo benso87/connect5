@@ -1,5 +1,5 @@
 // Offline cache for Connect 5. Bump VERSION when you change any file.
-const VERSION = 'connect5-v1';
+const VERSION = 'connect5-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/favicon.svg',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 self.addEventListener('install', e => {

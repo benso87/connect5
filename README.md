@@ -20,4 +20,4 @@ When you change any file, bump `VERSION` in `sw.js` so phones pick up the new co
 - Five or more in a row of your color, across, down or diagonal, wins at once.
 - Out of tiles: move one of your own tiles that has at least one open side to a new legal spot. After the move every tile must still be joined in one group by flat edges.
 - When everyone is out of tiles, a "Call it a draw" button appears.
-- Tiles per player is set on the setup screen (default 20, from 8 to 60). Undo works without limit, and the game is saved on the phone if the browser is closed.
+- Tiles per player is set on the setup screen (default 15, from 8 to 60). Undo works without limit, and the game is saved on the phone if the browser is closed.
