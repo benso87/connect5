@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect 5</title>
+<meta name="claude:search" content="Connect 5 is a pass-and-play tile-laying game for 2 to 4 players on one phone. Players take turns placing red, blue, green or yellow square tiles edge to edge on an open table, trying to make five in a row horizontally, vertically or diagonally. It looks like printed plastic tiles on a wooden table. It plays like gomoku or five in a row without a fixed board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#5b3a22">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Connect 5">
+<meta name="description" content="Pass-and-play Connect 5 for 2 to 4 players on one phone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --wood:#8a5a35;--wood2:#7a4e2d;--wood3:#9b6a42;
+  --panel:#3b2416;--panel2:#4a2e1c;--ink:#fff7ec;--muted:#e6cfb5;--line:rgba(255,240,220,.18);
+  --red:#e53935;--blue:#1e6fe0;--green:#1f9d4c;--yellow:#f6b625;
+  --hole:#5e3a20;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.45 Fredoka,ui-rounded,"Segoe UI",system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  background:
+    repeating-linear-gradient(96deg,rgba(0,0,0,.07) 0 2px,transparent 2px 9px,rgba(255,255,255,.04) 9px 11px,transparent 11px 23px),
+    repeating-linear-gradient(94deg,transparent 0 60px,rgba(0,0,0,.08) 60px 64px,transparent 64px 140px),
+    linear-gradient(180deg,var(--wood3),var(--wood) 40%,var(--wood2));}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--safe-t);padding-bottom:var(--safe-b)}
+.hidden{display:none!important}
+
+/* Header */
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(180deg,rgba(30,16,8,.55),rgba(30,16,8,.25))}
+header h1{margin:0;font-size:24px;font-weight:700;line-height:1;letter-spacing:.01em;display:flex;align-items:center;gap:8px;flex:1}
+.logo{display:grid;grid-template-columns:repeat(2,11px);gap:2px}
+.logo i{width:11px;height:11px;border-radius:3px}
+.iconbtn{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:600;font-size:15px}
+.iconbtn:active{background:rgba(255,255,255,.22)}
+.iconbtn[disabled]{opacity:.4}
+
+/* Players */
+.players{display:flex;gap:6px;padding:8px 10px 6px;overflow-x:auto}
+.pl{flex:1 1 0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:rgba(30,16,8,.35);border:2px solid transparent;transition:transform .15s,background .15s}
+.pl.on{background:rgba(30,16,8,.6);border-color:var(--c);transform:translateY(-1px)}
+.pl .mini{width:26px;height:26px;flex:none}
+.pl b{display:block;font-size:14px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl small{display:block;font-size:12.5px;color:var(--muted);line-height:1.1}
+
+/* Board */
+.boardwrap{flex:1;position:relative;overflow:auto;-webkit-overflow-scrolling:touch}
+.board{position:relative;margin:auto}
+.boardcenter{min-width:100%;min-height:100%;display:flex;padding:18px}
+.cell{position:absolute}
+.spot{position:absolute;padding:0;border-radius:18%;border:2px dashed rgba(255,244,226,.55);background:rgba(255,244,226,.08)}
+.spot.hint{border-color:color-mix(in srgb,var(--c) 70%,#fff);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.spot.first{animation:pulse 1.4s ease-in-out infinite}
+
+/* Tile, drawn like the printed piece */
+.tile{position:absolute;border-radius:18%;background:var(--c);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.18),0 3px 5px rgba(0,0,0,.35);
+  overflow:hidden}
+.tile::before{content:"";position:absolute;inset:8%;border-radius:14%;
+  background:
+    repeating-linear-gradient(45deg,rgba(0,0,0,.10) 0 1px,transparent 1px 4px);
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 41%,#000 42%);mask:radial-gradient(circle at 50% 50%,transparent 41%,#000 42%)}
+.tile::after{content:"";position:absolute;left:50%;top:50%;width:56%;height:56%;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,var(--hole) 0 30%,rgba(0,0,0,.15) 31% 33%,color-mix(in srgb,var(--c) 85%,#fff) 34% 66%,rgba(0,0,0,.2) 67% 70%,transparent 71%)}
+.tile.new{animation:drop .22s ease-out}
+.tile.ghost{opacity:.55;box-shadow:0 0 0 3px #fff;animation:none}
+.tile.movable{box-shadow:0 0 0 3px #fff,0 3px 5px rgba(0,0,0,.35);animation:pulse 1.2s ease-in-out infinite}
+.tile.picked{opacity:.35;box-shadow:0 0 0 3px #fff}
+.tile.last{box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 0 0 3px rgba(255,255,255,.75),0 3px 5px rgba(0,0,0,.35)}
+.tile.win{box-shadow:0 0 0 4px #fff,0 0 18px 6px rgba(255,255,255,.65);z-index:2;animation:winpop .6s ease-out}
+.mini{position:relative;display:inline-block}
+.mini.tile{position:relative}
+@keyframes drop{from{transform:scale(1.35);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes pulse{50%{opacity:.6}}
+@keyframes winpop{40%{transform:scale(1.12)}}
+
+/* Bottom bar */
+footer{padding:10px 12px 12px;background:linear-gradient(0deg,rgba(30,16,8,.7),rgba(30,16,8,.35))}
+.turn{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:44px}
+.turn .mini{width:34px;height:34px;flex:none}
+.turn p{margin:0;font-size:16px;line-height:1.25}
+.turn p b{font-weight:700}
+.actions{display:flex;gap:8px}
+.btn{flex:1;height:50px;border-radius:14px;font-weight:600;font-size:17px;background:rgba(255,255,255,.14)}
+.btn:active{background:rgba(255,255,255,.24)}
+.btn.primary{background:var(--c,#fff);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.btn[disabled]{opacity:.4}
+.zoom{display:flex;gap:6px;position:absolute;right:10px;bottom:10px;z-index:5}
+.zoom button{width:44px;height:44px;border-radius:12px;background:rgba(30,16,8,.6);font-size:22px;font-weight:600}
+
+/* Screens and sheets */
+.screen{position:fixed;inset:0;overflow:auto;padding:calc(var(--safe-t) + 18px) 18px calc(var(--safe-b) + 24px);z-index:20;
+  background:
+    repeating-linear-gradient(96deg,rgba(0,0,0,.07) 0 2px,transparent 2px 9px,rgba(255,255,255,.04) 9px 11px,transparent 11px 23px),
+    linear-gradient(180deg,var(--wood3),var(--wood) 40%,var(--wood2))}
+.wrap{max-width:520px;margin:0 auto}
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;margin:6px 0 18px}
+.hero .quad{display:grid;grid-template-columns:repeat(2,64px);gap:6px;transform:rotate(-6deg)}
+.hero .quad .tile{position:relative;width:64px;height:64px}
+.hero h2{margin:0;font-size:44px;line-height:1.05;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.hero p{margin:0;color:var(--muted);text-align:center}
+.card{background:rgba(30,16,8,.5);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.colors{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pick{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(255,255,255,.07);border:2px solid transparent;transition:opacity .15s}
+.pick.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,rgba(30,16,8,.4))}
+.pick.off{opacity:.55}
+.pick .top{display:flex;align-items:center;gap:8px;min-height:36px;text-align:left;font-weight:600}
+.pick .top .mini{width:32px;height:32px;flex:none}
+.pick input{width:100%;height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+.pick.off input{visibility:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row + .row{margin-top:12px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);font-size:22px;font-weight:600}
+.stepper output{min-width:40px;text-align:center;font-size:20px;font-weight:600}
+select{height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+.hint-text{color:var(--muted);font-size:14px;margin:8px 0 0}
+.big{width:100%;height:58px;border-radius:16px;font-size:20px;font-weight:700;background:#fff;color:#4a2e1c;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.big[disabled]{opacity:.5}
+.link{display:block;margin:14px auto 0;padding:10px;color:var(--ink);text-decoration:underline;font-size:16px}
+.sheet{position:fixed;inset:0;z-index:30;background:rgba(10,5,2,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet .inner{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--panel);border-radius:22px 22px 0 0;padding:20px 20px calc(var(--safe-b) + 20px)}
+.sheet h2{margin:0 0 10px;font-size:26px;font-weight:700}
+.sheet h3{margin:16px 0 4px;font-size:17px;font-weight:600}
+.sheet p,.sheet li{color:var(--muted);margin:0 0 8px;font-size:16px}
+.sheet ul{padding-left:20px;margin:0}
+.sheet .menu{display:flex;flex-direction:column;gap:8px}
+.sheet .menu .btn{text-align:left;padding:0 16px}
+.dialog .inner{border-radius:22px;margin:auto;max-width:400px}
+.dialog{align-items:center;padding:20px}
+.banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:6;background:rgba(30,16,8,.85);padding:10px 16px;border-radius:14px;font-weight:600;max-width:92%;text-align:center;pointer-events:none;transition:opacity .3s}
+.winbox{text-align:center}
+.winbox .mini{width:72px;height:72px;margin:6px auto 10px;display:block}
+.winbox h2{font-size:34px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="game">
+  <header>
+    <h1><span class="logo" aria-hidden="true"><i style="background:var(--red)"></i><i style="background:var(--blue)"></i><i style="background:var(--green)"></i><i style="background:var(--yellow)"></i></span>Connect 5</h1>
+    <button class="iconbtn" id="undoBtn" aria-label="Undo last move">Undo</button>
+    <button class="iconbtn" id="menuBtn" aria-label="Menu">Menu</button>
+  </header>
+  <div class="players" id="players"></div>
+  <div class="boardwrap" id="boardwrap">
+    <div class="boardcenter"><div class="board" id="board"></div></div>
+  </div>
+  <div class="zoom" id="zoomCtl" style="position:fixed;bottom:calc(var(--safe-b) + 140px)">
+    <button id="zoomOut" aria-label="Zoom out">−</button>
+    <button id="zoomFit" aria-label="Fit board" style="font-size:14px">Fit</button>
+    <button id="zoomIn" aria-label="Zoom in">+</button>
+  </div>
+  <div class="banner hidden" id="banner"></div>
+  <footer>
+    <div class="turn"><span class="mini tile" id="turnTile"></span><p id="turnText"></p></div>
+    <div class="actions">
+      <button class="btn hidden" id="cancelBtn">Cancel</button>
+      <button class="btn hidden" id="drawBtn">Call it a draw</button>
+      <button class="btn primary" id="placeBtn" disabled>Place tile</button>
+    </div>
+  </footer>
+</div>
+
+<div class="screen" id="setup">
+  <div class="wrap">
+    <div class="hero">
+      <div class="quad" aria-hidden="true"><span class="tile" style="--c:var(--red)"></span><span class="tile" style="--c:var(--yellow)"></span><span class="tile" style="--c:var(--blue)"></span><span class="tile" style="--c:var(--green)"></span></div>
+      <h2>Connect 5</h2>
+      <p>Pass the phone around the table. First to get five in a row wins.</p>
+    </div>
+    <div class="card">
+      <h3>Who's playing?</h3>
+      <div class="colors" id="colorPicks"></div>
+      <p class="hint-text" id="pickHint">Tap a color to add or remove it. Pick 2 to 4.</p>
+    </div>
+    <div class="card">
+      <div class="row"><span>Tiles per player</span>
+        <div class="stepper"><button id="tilesMinus" aria-label="Fewer tiles">−</button><output id="tilesOut">20</output><button id="tilesPlus" aria-label="More tiles">+</button></div>
+      </div>
+      <div class="row"><label for="firstSel">Who goes first</label><select id="firstSel"></select></div>
+    </div>
+    <button class="big" id="startBtn">Start game</button>
+    <button class="link" id="setupRules">How to play</button>
+    <button class="link hidden" id="resumeBtn">Back to the current game</button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="rulesSheet" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="inner">
+    <h2 id="rulesTitle">How to play</h2>
+    <p>Connect 5 is a tile-laying strategy game for 2 to 4 players. The goal is to make a line of five tiles of your own color.</p>
+    <h3>Setup</h3>
+    <p>Each player picks a color and takes that stack of tiles. There is no fixed board. The first tile starts the playing area.</p>
+    <h3>Your turn</h3>
+    <p>Place one of your tiles so it touches the flat edge of a tile that's already in play. Corner to corner doesn't count. Build your own lines and block everyone else's.</p>
+    <h3>Out of tiles</h3>
+    <p>If you run out of tiles and nobody has five in a row yet, you must move one of your own tiles from the edge of the layout to a new legal spot. It still has to touch a flat edge, and the move can't leave any tiles cut off from the rest of the group.</p>
+    <h3>Winning</h3>
+    <p>The game ends the moment someone makes five of their color in a row: across, up and down, or diagonally. If everyone is moving tiles and nobody can make five, you can agree to call it a draw.</p>
+    <h3>On this phone</h3>
+    <ul>
+      <li>Glowing squares show where you can play. Tap one to preview your tile, then tap it again or press Place tile.</li>
+      <li>When you're out of tiles, your movable tiles pulse. Tap one, then tap where it goes.</li>
+      <li>A movable tile is one with at least one open side. After the move, every tile on the table must still be joined in one group by flat edges.</li>
+      <li>Lines longer than five also win. Undo takes back the last move, as many times as you need.</li>
+    </ul>
+    <button class="big" id="rulesClose" style="margin-top:16px">Got it</button>
+  </div>
+</div>
+
+<div class="sheet hidden" id="menuSheet" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="inner">
+    <div class="menu">
+      <button class="btn" id="mRestart">Rematch with the same players</button>
+      <button class="btn" id="mNew">New game setup</button>
+      <button class="btn" id="mRules">How to play</button>
+      <button class="btn" id="mClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet dialog hidden" id="confirmSheet" role="dialog" aria-modal="true" aria-labelledby="confirmText">
+  <div class="inner">
+    <p id="confirmText" style="color:var(--ink);font-size:18px;margin-bottom:16px"></p>
+    <div class="actions"><button class="btn" id="confirmNo">Keep playing</button><button class="btn primary" id="confirmYes" style="--c:#c0392b">Yes</button></div>
+  </div>
+</div>
+
+<div class="sheet dialog hidden" id="endSheet" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="inner winbox">
+    <span class="mini tile" id="endTile"></span>
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <div class="menu" style="margin-top:14px">
+      <button class="btn primary" id="endRematch" style="--c:#2e7d32;text-align:center">Rematch</button>
+      <button class="btn" id="endLook" style="text-align:center">Look at the board</button>
+      <button class="btn" id="endNew" style="text-align:center">New game setup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const COLORS=[
+  {id:'red',name:'Red',c:'var(--red)',hex:'#e53935'},
+  {id:'blue',name:'Blue',c:'var(--blue)',hex:'#1e6fe0'},
+  {id:'green',name:'Green',c:'var(--green)',hex:'#1f9d4c'},
+  {id:'yellow',name:'Yellow',c:'var(--yellow)',hex:'#f6b625'}
+];
+const KEY='connect5.v1';
+const DIRS4=[[1,0],[-1,0],[0,1],[0,-1]];
+const LINES=[[1,0],[0,1],[1,1],[1,-1]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const k=(x,y)=>x+','+y;
+const pk=s=>s.split(',').map(Number);
+
+// ---------- State ----------
+let setup={on:[true,true,false,false],names:['','','',''],tiles:20,first:'0'};
+let G=null;          // current game
+let hist=[];         // undo snapshots
+let sel=null;        // {mode:'place'|'move', from:key|null, to:key|null}
+let zoom=1;          // multiplier on fitted cell size
+let lastPlaced=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({setup,G,hist:hist.slice(-200)}))}catch(e){}}
+function load(){
+  try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;
+    if(d.setup)setup=Object.assign(setup,d.setup);
+    if(d.G&&d.G.players&&d.G.cells){G=d.G;hist=Array.isArray(d.hist)?d.hist:[]}
+  }catch(e){}
+}
+const snap=()=>JSON.stringify(G);
+
+function newGame(){
+  const players=[];
+  COLORS.forEach((col,i)=>{if(setup.on[i])players.push({ci:i,name:(setup.names[i]||'').trim()||col.name,hand:setup.tiles})});
+  let first=setup.first==='random'?Math.floor(Math.random()*players.length):Math.max(0,players.findIndex(p=>p.ci===+setup.first));
+  G={players,cells:{},turn:first,over:null,win:[],moves:0,last:null};
+  hist=[];sel=null;zoom=1;lastPlaced=null;
+  save();
+}
+
+// ---------- Rules ----------
+const cur=()=>G.players[G.turn];
+function neighborsFilled(cells,x,y,skip){
+  for(const[dx,dy]of DIRS4){const kk=k(x+dx,y+dy);if(kk!==skip&&cells[kk]!==undefined)return true}
+  return false;
+}
+function placeSpots(){
+  const keys=Object.keys(G.cells);
+  if(!keys.length)return[k(0,0)];
+  const out=new Set();
+  for(const s of keys){const[x,y]=pk(s);for(const[dx,dy]of DIRS4){const n=k(x+dx,y+dy);if(G.cells[n]===undefined)out.add(n)}}
+  return[...out];
+}
+function connected(cells){
+  const keys=Object.keys(cells);if(keys.length<2)return true;
+  const seen=new Set([keys[0]]),q=[keys[0]];
+  while(q.length){const[x,y]=pk(q.pop());for(const[dx,dy]of DIRS4){const n=k(x+dx,y+dy);if(cells[n]!==undefined&&!seen.has(n)){seen.add(n);q.push(n)}}}
+  return seen.size===keys.length;
+}
+function isEdge(cells,s){const[x,y]=pk(s);return DIRS4.some(([dx,dy])=>cells[k(x+dx,y+dy)]===undefined)}
+function moveDests(from){
+  const p=G.cells[from];const rest=Object.assign({},G.cells);delete rest[from];
+  const cand=new Set();
+  for(const s of Object.keys(rest)){const[x,y]=pk(s);for(const[dx,dy]of DIRS4){const n=k(x+dx,y+dy);if(rest[n]===undefined&&n!==from)cand.add(n)}}
+  const out=[];
+  for(const n of cand){rest[n]=p;if(connected(rest))out.push(n);delete rest[n]}
+  return out;
+}
+function movableTiles(pi){
+  return Object.keys(G.cells).filter(s=>G.cells[s]===pi&&isEdge(G.cells,s)&&moveDests(s).length>0);
+}
+function lineThrough(s,pi){
+  const[x,y]=pk(s);
+  for(const[dx,dy]of LINES){
+    const line=[s];
+    for(let i=1;G.cells[k(x+dx*i,y+dy*i)]===pi;i++)line.push(k(x+dx*i,y+dy*i));
+    for(let i=1;G.cells[k(x-dx*i,y-dy*i)]===pi;i++)line.unshift(k(x-dx*i,y-dy*i));
+    if(line.length>=5)return line;
+  }
+  return null;
+}
+const allOut=()=>G.players.every(p=>p.hand===0);
+
+function commit(){
+  if(!sel||!sel.to)return;
+  hist.push(snap());
+  const pi=G.turn,p=cur();
+  if(sel.mode==='move'){delete G.cells[sel.from];G.cells[sel.to]=pi}
+  else{G.cells[sel.to]=pi;p.hand--}
+  G.moves++;G.last=sel.to;lastPlaced=sel.to;
+  const line=lineThrough(sel.to,pi);
+  sel=null;
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  if(line){G.over={type:'win',pi};G.win=line;save();render();setTimeout(showEnd,650);return}
+  advance();save();render();
+}
+function advance(){
+  const n=G.players.length;
+  for(let i=1;i<=n;i++){
+    const t=(G.turn+i)%n;const pl=G.players[t];
+    if(pl.hand>0||movableTiles(t).length){G.turn=t;if(i>1)flash(skipped(i-1));return}
+  }
+  G.over={type:'draw'};setTimeout(showEnd,300);
+}
+function skipped(c){return c===1?'A player had no legal move and was skipped.':c+' players had no legal move and were skipped.'}
+
+// ---------- Rendering ----------
+const boardEl=$('board'),wrapEl=$('boardwrap');
+function tileHTML(s,pi,cls,cell,ox,oy,gap){
+  const[x,y]=pk(s);
+  return `<div class="tile ${cls}" data-k="${s}" style="--c:${COLORS[G.players[pi].ci].c};left:${(x-ox)*cell+gap}px;top:${(y-oy)*cell+gap}px;width:${cell-2*gap}px;height:${cell-2*gap}px"></div>`;
+}
+function render(){
+  if(!G)return;
+  const pl=cur(),col=COLORS[pl.ci];
+  // players strip
+  $('players').innerHTML=G.players.map((p,i)=>`<div class="pl ${i===G.turn&&!G.over?'on':''}" style="--c:${COLORS[p.ci].c}"><span class="mini tile" style="--c:${COLORS[p.ci].c}"></span><span><b>${esc(p.name)}</b><small>${p.hand} left</small></span></div>`).join('');
+  // figure spots
+  let spots=[],movable=[];
+  const moving=!G.over&&pl.hand===0;
+  if(!G.over){
+    if(!moving)spots=placeSpots();
+    else{movable=movableTiles(G.turn);if(sel&&sel.from)spots=moveDests(sel.from)}
+  }
+  // bounds
+  const keys=Object.keys(G.cells).concat(spots,sel&&sel.to?[sel.to]:[]);
+  if(!keys.length)keys.push('0,0');
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const s of keys){const[x,y]=pk(s);x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+  // keep a little room so the layout doesn't jump on every move
+  x0-=1;y0-=1;x1+=1;y1+=1;
+  const cols=x1-x0+1,rows=y1-y0+1;
+  const W=wrapEl.clientWidth-36,H=wrapEl.clientHeight-36;
+  const fit=Math.max(22,Math.min(72,Math.floor(Math.min(W/cols,H/rows))));
+  const cell=Math.round(fit*zoom);
+  const gap=Math.max(1,Math.round(cell*0.04));
+  boardEl.style.width=cols*cell+'px';boardEl.style.height=rows*cell+'px';
+  let html='';
+  const first=!Object.keys(G.cells).length;
+  for(const s of spots){
+    if(sel&&sel.to===s)continue;
+    const[x,y]=pk(s);
+    html+=`<button class="spot hint ${first?'first':''}" data-k="${s}" aria-label="Play here" style="--c:${col.c};left:${(x-x0)*cell+gap}px;top:${(y-y0)*cell+gap}px;width:${cell-2*gap}px;height:${cell-2*gap}px"></button>`;
+  }
+  const winSet=new Set(G.win||[]);
+  for(const s of Object.keys(G.cells)){
+    const pi=G.cells[s];let cls='';
+    if(winSet.has(s))cls='win';
+    else if(sel&&sel.from===s)cls='picked';
+    else if(movable.includes(s)&&!(sel&&sel.from))cls='movable';
+    else if(s===G.last)cls='last';
+    if(s===lastPlaced)cls+=' new';
+    html+=tileHTML(s,pi,cls,cell,x0,y0,gap);
+  }
+  if(sel&&sel.to)html+=tileHTML(sel.to,G.turn,'ghost',cell,x0,y0,gap);
+  boardEl.innerHTML=html;
+  lastPlaced=null;
+  // footer
+  const tt=$('turnTile');tt.style.setProperty('--c',col.c);
+  const name=`<b>${esc(pl.name)}</b>`;
+  let msg;
+  if(G.over){
+    if(G.over.type==='win'){const w=G.players[G.over.pi];tt.style.setProperty('--c',COLORS[w.ci].c);msg=`<b>${esc(w.name)}</b> wins with five in a row!`}
+    else msg='The game is a draw.';
+  }else if(first)msg=`${name} goes first. Tap the square to place the first tile.`;
+  else if(!moving)msg=sel&&sel.to?`${name}, tap again or press Place tile.`:`${name}'s turn. Tap a glowing square.`;
+  else if(!sel)msg=`${name} is out of tiles. Pick a pulsing tile to move.`;
+  else if(!sel.to)msg=`${name}, tap where that tile goes.`;
+  else msg=`${name}, tap again or press Move tile.`;
+  $('turnText').innerHTML=msg;
+  const pb=$('placeBtn');
+  pb.style.setProperty('--c',col.c);
+  pb.textContent=moving?'Move tile':'Place tile';
+  pb.disabled=!(sel&&sel.to)||!!G.over;
+  pb.classList.toggle('hidden',!!G.over);
+  $('cancelBtn').classList.toggle('hidden',!(sel&&(sel.from||sel.to))||!!G.over);
+  $('drawBtn').classList.toggle('hidden',!(allOut()&&!G.over&&!sel));
+  if(G.over){$('drawBtn').classList.add('hidden')}
+  $('undoBtn').disabled=!hist.length;
+  // when the game is over, offer the results again from the footer
+  $('endAgain')&&$('endAgain').remove();
+  if(G.over){const b=document.createElement('button');b.className='btn primary';b.id='endAgain';b.style.setProperty('--c','#2e7d32');b.textContent='Game over: options';b.onclick=showEnd;document.querySelector('footer .actions').appendChild(b)}
+}
+
+function onBoardTap(e){
+  if(!G||G.over)return;
+  const t=e.target.closest('[data-k]');if(!t)return;
+  const s=t.dataset.k,pl=cur(),moving=pl.hand===0;
+  if(!moving){
+    if(t.classList.contains('ghost')||(sel&&sel.to===s)){commit();return}
+    if(t.classList.contains('spot')){sel={mode:'place',from:null,to:s};render()}
+    return;
+  }
+  // moving
+  if(t.classList.contains('ghost')){commit();return}
+  if(t.classList.contains('tile')&&G.cells[s]===G.turn){
+    if(sel&&sel.from===s){sel=null;render();return}
+    if(movableTiles(G.turn).includes(s)){sel={mode:'move',from:s,to:null};render()}
+    else flash('That tile can\'t move. Pick one that pulses.');
+    return;
+  }
+  if(t.classList.contains('spot')&&sel&&sel.from){sel.to=s;render()}
+}
+
+let bannerT;
+function flash(text){const b=$('banner');b.textContent=text;b.classList.remove('hidden');b.style.opacity=1;clearTimeout(bannerT);bannerT=setTimeout(()=>{b.style.opacity=0;setTimeout(()=>b.classList.add('hidden'),300)},2200)}
+
+function showEnd(){
+  if(!G||!G.over)return;
+  const et=$('endTile');
+  if(G.over.type==='win'){const w=G.players[G.over.pi];et.style.setProperty('--c',COLORS[w.ci].c);et.classList.remove('hidden');$('endTitle').textContent=w.name+' wins!';$('endText').textContent='Five in a row after '+G.moves+' moves.'}
+  else{et.classList.add('hidden');$('endTitle').textContent='It\'s a draw';$('endText').textContent='Everyone agreed nobody could make five in a row.'}
+  open('endSheet');
+}
+
+// ---------- Setup screen ----------
+function renderSetup(){
+  $('colorPicks').innerHTML=COLORS.map((c,i)=>`<div class="pick ${setup.on[i]?'on':'off'}" style="--c:${c.c}">
+    <button class="top" data-pick="${i}" aria-pressed="${setup.on[i]}"><span class="mini tile" style="--c:${c.c};width:32px;height:32px"></span>${c.name}${setup.on[i]?'':' (off)'}</button>
+    <input data-name="${i}" maxlength="14" placeholder="${c.name}'s name" value="${esc(setup.names[i]||'')}" aria-label="${c.name} player's name">
+  </div>`).join('');
+  const n=setup.on.filter(Boolean).length;
+  $('pickHint').textContent=n<2?'Pick at least 2 colors.':`${n} players. Tap a color to add or remove it.`;
+  $('startBtn').disabled=n<2;
+  $('tilesOut').textContent=setup.tiles;
+  const opts=COLORS.map((c,i)=>setup.on[i]?`<option value="${i}">${esc((setup.names[i]||'').trim()||c.name)}</option>`:'').join('')+'<option value="random">Random</option>';
+  $('firstSel').innerHTML=opts;
+  if(setup.first!=='random'&&!setup.on[+setup.first])setup.first=String(setup.on.findIndex(Boolean));
+  $('firstSel').value=setup.first;
+  $('resumeBtn').classList.toggle('hidden',!(G&&!G.over));
+}
+$('colorPicks').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]');if(!b)return;
+  const i=+b.dataset.pick;const n=setup.on.filter(Boolean).length;
+  if(setup.on[i]&&n<=2){flash('You need at least 2 players.');return}
+  setup.on[i]=!setup.on[i];renderSetup();save();
+});
+$('colorPicks').addEventListener('input',e=>{
+  const i=e.target.dataset.name;if(i===undefined)return;
+  setup.names[+i]=e.target.value;save();
+  const opt=$('firstSel').querySelector(`option[value="${i}"]`);if(opt)opt.textContent=e.target.value.trim()||COLORS[+i].name;
+});
+$('tilesMinus').onclick=()=>{setup.tiles=Math.max(8,setup.tiles-1);renderSetup();save()};
+$('tilesPlus').onclick=()=>{setup.tiles=Math.min(60,setup.tiles+1);renderSetup();save()};
+$('firstSel').onchange=e=>{setup.first=e.target.value;save()};
+$('startBtn').onclick=()=>{
+  if(setup.on.filter(Boolean).length<2)return;
+  const go=()=>{newGame();showGame()};
+  if(G&&!G.over&&G.moves>0)ask('Start a new game? The current game will be lost.',go);else go();
+};
+$('resumeBtn').onclick=showGame;
+$('setupRules').onclick=()=>open('rulesSheet');
+
+function showSetup(){$('setup').classList.remove('hidden');renderSetup()}
+function showGame(){$('setup').classList.add('hidden');render();requestAnimationFrame(render);keepAwake()}
+
+// ---------- Sheets ----------
+function open(id){$(id).classList.remove('hidden')}
+function close(id){$(id).classList.add('hidden')}
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s&&s.id!=='endSheet')close(s.id)}));
+let askFn=null;
+function ask(text,fn){$('confirmText').textContent=text;askFn=fn;open('confirmSheet')}
+$('confirmNo').onclick=()=>{close('confirmSheet');askFn=null};
+$('confirmYes').onclick=()=>{close('confirmSheet');const f=askFn;askFn=null;f&&f()};
+$('rulesClose').onclick=()=>close('rulesSheet');
+$('menuBtn').onclick=()=>open('menuSheet');
+$('mClose').onclick=()=>close('menuSheet');
+$('mRules').onclick=()=>{close('menuSheet');open('rulesSheet')};
+$('mNew').onclick=()=>{close('menuSheet');showSetup()};
+$('mRestart').onclick=()=>{close('menuSheet');const go=()=>{newGame();render()};if(!G.over&&G.moves>0)ask('Start a rematch? The current game will be lost.',go);else go()};
+$('endRematch').onclick=()=>{close('endSheet');newGame();render()};
+$('endLook').onclick=()=>close('endSheet');
+$('endNew').onclick=()=>{close('endSheet');showSetup()};
+
+// ---------- Game controls ----------
+boardEl.addEventListener('click',onBoardTap);
+$('placeBtn').onclick=commit;
+$('cancelBtn').onclick=()=>{sel=null;render()};
+$('drawBtn').onclick=()=>ask('Call this game a draw? Everyone should agree first.',()=>{hist.push(snap());G.over={type:'draw'};sel=null;save();render();showEnd()});
+$('undoBtn').onclick=()=>{
+  if(sel){sel=null;render();return}
+  if(!hist.length)return;
+  G=JSON.parse(hist.pop());sel=null;close('endSheet');save();render();flash('Took back the last move.');
+};
+$('zoomIn').onclick=()=>{zoom=Math.min(3,zoom*1.25);render()};
+$('zoomOut').onclick=()=>{zoom=Math.max(.5,zoom/1.25);render()};
+$('zoomFit').onclick=()=>{zoom=1;render();wrapEl.scrollTo(0,0)};
+new ResizeObserver(()=>render()).observe(wrapEl);
+
+// keep the screen on during play, where the browser allows it
+let lock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('setup').classList.contains('hidden')===false)keepAwake()});
+
+// offline support when hosted on its own site
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+// ---------- Start ----------
+load();
+if(G)showGame();else showSetup();
+window.__c5={get G(){return G},set G(v){G=v},render,newGame,setup,moveDests,movableTiles,lineThrough};
+}
+</script>
+</body>
+</html>
